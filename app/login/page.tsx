@@ -12,6 +12,7 @@ export default function Login() {
   const [msg, setMsg] = useState<{ t: string; d?: string; err: boolean } | null>(null);
 
   useEffect(() => {
+    if (new URLSearchParams(location.search).get('expire') === '1') setMsg({ t: 'Ta session a expiré', d: 'Reconnecte-toi pour continuer. Rien n’est enregistré tant que tu n’es pas connecté.', err: false });
     let annule = false;
     (async () => {
       const conf = await fetch('/api/me').then(r => r.json()).catch(() => ({}));

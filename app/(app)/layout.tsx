@@ -5,6 +5,7 @@ import { envCourant } from '@/lib/config';
 import Entete from '@/components/Entete';
 import Inspecteur from '@/components/Inspecteur';
 import ProposerInstallation from '@/components/ProposerInstallation';
+import GardeSession from '@/components/GardeSession';
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const u = await utilisateurCourant();
@@ -19,6 +20,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       </div>
       {u.estAdmin && <Inspecteur />}
       <ProposerInstallation />
+      <GardeSession />
     </div>
   );
 }

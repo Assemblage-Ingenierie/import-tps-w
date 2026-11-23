@@ -139,6 +139,8 @@ export default function Saisie({ prenom }: { prenom?: string }) {
   const file = useRef<Promise<unknown>>(Promise.resolve());
   const enAttente = useRef(0);
   const [enregistrement, setEnregistrement] = useState(false);
+  // Dernier état connu du serveur : on y revient si un envoi échoue.
+  const serveur = useRef<DonneesMois | null>(null);
   const ymCourant = useRef(ym);
   ymCourant.current = ym;
   const aller = (o: { ym?: string; vue?: Vue }) => {
@@ -152,12 +154,12 @@ export default function Saisie({ prenom }: { prenom?: string }) {
     setErreur(null); setSelection(new Set()); setActivees(new Set());
     // Affichage immédiat du mois tel qu'il était à la dernière ouverture.
     const cache = lireCache<DonneesMois>(cleCache);
-    if (cache) { setData(cache); setChargement(false); } else setChargement(true);
+    if (cache) { serveur.current = cache; setData(cache); setChargement(false); } else setChargement(true);
     try {
       const d = await appel<DonneesMois>(`/api/mois?ym=${ym}${qPrenom}`);
       ecrireCache(cleCache, d);
       // Pas d'écrasement si une saisie est en cours d'envoi ou si le mois a changé.
-      if (!enAttente.current && ymCourant.current === ym) setData(d);
+      if (!enAttente.current && ymCourant.current === ym) { serveur.current = d; setData(d); }
       // Mois précédent préparé en arrière-plan (navigation instantanée).
       const prec = moisDecale(ym, -1);
       if (!lireCache(`mois|${prenom || ''}|${prec}`)) appel<DonneesMois>(`/api/mois?ym=${prec}${qPrenom}`).then(x => ecrireCache(`mois|${prenom || ''}|${prec}`, x)).catch(() => undefined);
@@ -254,13 +256,16 @@ export default function Saisie({ prenom }: { prenom?: string }) {
         const d = await appel<DonneesMois>('/api/mois', { method: 'PUT', body: JSON.stringify({ ym: moisEnvoi, prenom, changements }) });
         enAttente.current--;
         ecrireCache(`mois|${prenom || ''}|${moisEnvoi}`, d);
-        if (!enAttente.current && ymCourant.current === moisEnvoi) setData(d);
+        if (!enAttente.current && ymCourant.current === moisEnvoi) { serveur.current = d; setData(d); }
         return true;
       } catch (e) {
         enAttente.current--;
         setErreur(`Non enregistré : ${(e as Error).message}`);
+        // L'écran ne doit jamais montrer comme saisi un temps non enregistré :
+        // retour immédiat au dernier état connu du serveur, puis relecture.
+        if (ymCourant.current === moisEnvoi && serveur.current?.ym === moisEnvoi) setData(serveur.current);
         if (!enAttente.current && ymCourant.current === moisEnvoi) {
-          appel<DonneesMois>(`/api/mois?ym=${moisEnvoi}${qPrenom}`).then(d => { ecrireCache(`mois|${prenom || ''}|${moisEnvoi}`, d); setData(d); }).catch(() => undefined);
+          appel<DonneesMois>(`/api/mois?ym=${moisEnvoi}${qPrenom}`).then(d => { ecrireCache(`mois|${prenom || ''}|${moisEnvoi}`, d); serveur.current = d; setData(d); }).catch(() => undefined);
         }
         return false;
       } finally {
@@ -488,7 +493,7 @@ export default function Saisie({ prenom }: { prenom?: string }) {
     try {
       await file.current; // les saisies en cours d'envoi partent d'abord
       const d = await appel<DonneesMois>('/api/mois', { method: 'POST', body: JSON.stringify({ ym, prenom, action, motif }) });
-      setData(d); ecrireCache(cleCache, d); setPanneau(null);
+      serveur.current = d; setData(d); ecrireCache(cleCache, d); setPanneau(null);
       if (action === 'soumettre') lancerConfettis();
       setInfo(action === 'soumettre' ? `${frMois(ym).replace(/^./, x => x.toUpperCase())} bouclé le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} 🎉 Merci${d.collab.prenom ? ' ' + d.collab.prenom : ''}, ton mois est parti en validation.` : action === 'valider' ? 'Mois validé.' : action === 'refuser' ? 'Mois refusé : le collaborateur peut corriger et soumettre de nouveau.' : 'Mois rouvert.');
     } catch (e) {
