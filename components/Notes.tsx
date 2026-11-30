@@ -212,6 +212,7 @@ export default function Notes() {
   else if (vue === 'archives') cartes = (notes || []).filter(n => n.etat === 'Archivée' && ancetres(n).every(a => a.etat === 'Active'));
   else if (n0) cartes = toutes.filter(n => (n.virtuelle || toutActif(n)) && n.id !== courante?.id);
   else if (courante) cartes = enfants(courante.id).filter(n => n.etat === 'Active');
+  else cartes = toutes.filter(n => !n.parentId && (n.virtuelle || n.etat === 'Active'));
   // Dans une note ouverte, les sous-notes s'affichent en arborescence dans la bulle (plus de mosaïque).
   const enArbo = vue === 'notes' && !!courante && !n0;
   const descendantsActifs = (id: string): number => enfants(id).filter(x => x.etat === 'Active').reduce((s, x) => s + 1 + descendantsActifs(x.id), 0);
