@@ -246,21 +246,21 @@ export default function Notes() {
         </div>
         <div className="nt-actions" onClick={e => e.stopPropagation()}>
           {vue === 'notes' && <>
-            <button title={n.epinglee ? 'Désépingler' : 'Épingler'} className={n.epinglee ? 'on' : ''} onClick={() => patcher(n.id, { epinglee: !n.epinglee })}><Ic d={P.epingle} /></button>
+            <button title={n.epinglee ? 'Désépingler' : 'Épingler'} aria-label={n.epinglee ? 'Désépingler' : 'Épingler'} className={n.epinglee ? 'on' : ''} onClick={() => patcher(n.id, { epinglee: !n.epinglee })}><Ic d={P.epingle} /></button>
             <div className="nt-pal-zone">
-              <button title="Couleur" onClick={() => setPalette(p => (p === n.id ? null : n.id))}><Ic d={P.palette} /></button>
+              <button title="Couleur" aria-label="Couleur" onClick={() => setPalette(p => (p === n.id ? null : n.id))}><Ic d={P.palette} /></button>
               {palette === n.id && <Palette actuelle={n.couleur} onChoisir={c => { setPalette(null); patcher(n.id, { couleur: c }); }} />}
             </div>
-            {!n.virtuelle && <button title="Archiver" onClick={() => changerEtat(n, 'Archivée')}><Ic d={P.archive} /></button>}
-            {!n.virtuelle && <button title="Mettre à la corbeille" onClick={() => changerEtat(n, 'Corbeille')}><Ic d={P.corbeille} /></button>}
+            {!n.virtuelle && <button title="Archiver" aria-label="Archiver" onClick={() => changerEtat(n, 'Archivée')}><Ic d={P.archive} /></button>}
+            {!n.virtuelle && <button title="Mettre à la corbeille" aria-label="Mettre à la corbeille" onClick={() => changerEtat(n, 'Corbeille')}><Ic d={P.corbeille} /></button>}
           </>}
           {vue === 'archives' && <>
-            <button title="Désarchiver" onClick={() => changerEtat(n, 'Active')}><Ic d={P.desarchive} /></button>
-            <button title="Mettre à la corbeille" onClick={() => changerEtat(n, 'Corbeille')}><Ic d={P.corbeille} /></button>
+            <button title="Désarchiver" aria-label="Désarchiver" onClick={() => changerEtat(n, 'Active')}><Ic d={P.desarchive} /></button>
+            <button title="Mettre à la corbeille" aria-label="Mettre à la corbeille" onClick={() => changerEtat(n, 'Corbeille')}><Ic d={P.corbeille} /></button>
           </>}
           {vue === 'corbeille' && <>
-            <button title="Restaurer" onClick={() => changerEtat(n, 'Active')}><Ic d={P.restaurer} /></button>
-            <button title="Supprimer définitivement" className="danger" onClick={() => supprimerDef(n.id)}><Ic d={P.corbeille} /></button>
+            <button title="Restaurer" aria-label="Restaurer" onClick={() => changerEtat(n, 'Active')}><Ic d={P.restaurer} /></button>
+            <button title="Supprimer définitivement" aria-label="Supprimer définitivement" className="danger" onClick={() => supprimerDef(n.id)}><Ic d={P.corbeille} /></button>
           </>}
         </div>
       </article>
@@ -301,13 +301,13 @@ export default function Notes() {
               </div>
             }
             actions={!courante.virtuelle ? <>
-              <button title={courante.epinglee ? 'Désépingler' : 'Épingler'} className={courante.epinglee ? 'on' : ''} onClick={() => patcher(courante.id, { epinglee: !courante.epinglee })}><Ic d={P.epingle} /></button>
+              <button title={courante.epinglee ? 'Désépingler' : 'Épingler'} aria-label={courante.epinglee ? 'Désépingler' : 'Épingler'} className={courante.epinglee ? 'on' : ''} onClick={() => patcher(courante.id, { epinglee: !courante.epinglee })}><Ic d={P.epingle} /></button>
               <div className="nt-pal-zone">
-                <button title="Couleur" onClick={() => setPalette(p => (p === 'editeur' ? null : 'editeur'))}><Ic d={P.palette} /></button>
+                <button title="Couleur" aria-label="Couleur" onClick={() => setPalette(p => (p === 'editeur' ? null : 'editeur'))}><Ic d={P.palette} /></button>
                 {palette === 'editeur' && <Palette actuelle={courante.couleur} onChoisir={c => { setPalette(null); patcher(courante.id, { couleur: c }); }} />}
               </div>
-              <button title="Archiver" onClick={() => changerEtat(courante, 'Archivée')}><Ic d={P.archive} /></button>
-              <button title="Mettre à la corbeille" onClick={() => changerEtat(courante, 'Corbeille')}><Ic d={P.corbeille} /></button>
+              <button title="Archiver" aria-label="Archiver" onClick={() => changerEtat(courante, 'Archivée')}><Ic d={P.archive} /></button>
+              <button title="Mettre à la corbeille" aria-label="Mettre à la corbeille" onClick={() => changerEtat(courante, 'Corbeille')}><Ic d={P.corbeille} /></button>
             </> : null} />
         </>
       )}
@@ -344,7 +344,7 @@ function Palette({ actuelle, onChoisir }: { actuelle: string; onChoisir: (c: str
   return (
     <div className="nt-palette" role="listbox" aria-label="Couleur de la note">
       {COULEURS.map(c => (
-        <button key={c.nom || 'defaut'} title={c.libelle} aria-selected={actuelle === c.nom} className={actuelle === c.nom ? 'choisie' : ''}
+        <button key={c.nom || 'defaut'} title={c.libelle} aria-label={c.libelle} aria-selected={actuelle === c.nom} className={actuelle === c.nom ? 'choisie' : ''}
           style={{ background: c.fond }} onClick={() => onChoisir(c.nom)} />
       ))}
     </div>
@@ -403,7 +403,7 @@ function Editeur({ note, titreFixe, sousTitre, onChanger, onRetour, actions, arb
   return (
     <section className="nt-editeur" style={{ background: fondDe(note.couleur) }}>
       <div className="nt-ed-tete">
-        <button className="nt-retour" title="Retour" onClick={onRetour}><Ic d={P.retour} /></button>
+        <button className="nt-retour" title="Retour" aria-label="Retour" onClick={onRetour}><Ic d={P.retour} /></button>
         {titreFixe
           ? <div className="nt-ed-titre fixe"><span className="nt-code">{note.titre}</span>{sousTitre && <small>{sousTitre}</small>}</div>
           : <input className="nt-ed-titre" value={titre} placeholder="Titre" onChange={e => { setTitre(e.target.value); planifier({ titre: e.target.value }); }} />}
@@ -413,7 +413,7 @@ function Editeur({ note, titreFixe, sousTitre, onChanger, onRetour, actions, arb
         onChange={e => { setContenu(e.target.value); planifier({ contenu: e.target.value }); }} onKeyDown={clavier} autoFocus={!titreFixe && !note.titre} />
       {arbo}
       <div className="nt-ed-pied">
-        <button title="Case à cocher" onClick={caseACocher}><Ic d={P.liste} /></button>
+        <button title="Case à cocher" aria-label="Case à cocher" onClick={caseACocher}><Ic d={P.liste} /></button>
         {actions}
       </div>
     </section>
@@ -445,9 +445,9 @@ function NouvelleNote({ libelle, onCreer }: { libelle: string; onCreer: (c: Part
       <textarea className="nt-ed-contenu court" value={contenu} placeholder="Prendre une note…" onChange={e => setContenu(e.target.value)}
         onKeyDown={e => { if (e.key === 'Escape') fermer(); }} />
       <div className="nt-ed-pied">
-        <button title="Case à cocher" onClick={() => setContenu(c => (c && !c.endsWith('\n') ? `${c}\n[ ] ` : `${c}[ ] `))}><Ic d={P.liste} /></button>
+        <button title="Case à cocher" aria-label="Case à cocher" onClick={() => setContenu(c => (c && !c.endsWith('\n') ? `${c}\n[ ] ` : `${c}[ ] `))}><Ic d={P.liste} /></button>
         <div className="nt-pal-zone">
-          <button title="Couleur" onClick={() => setPal(p => !p)}><Ic d={P.palette} /></button>
+          <button title="Couleur" aria-label="Couleur" onClick={() => setPal(p => !p)}><Ic d={P.palette} /></button>
           {pal && <Palette actuelle={couleur} onChoisir={c => { setCouleur(c); setPal(false); }} />}
         </div>
         <button className="btn btn-sec btn-sm nt-fermer" onClick={fermer}>Fermer</button>
@@ -486,7 +486,7 @@ function Branche({ n, ...p }: PropsArbo & { n: Note }) {
         </button>
         {n.epinglee && <span className="nt-epingle-ic"><Ic d={P.epingle} taille={13} /></span>}
         {nb > 0 && <span className="nt-noeud-nb">{nb}</span>}
-        <button className="nt-noeud-plus" title="Ajouter une sous-note ici" onClick={() => { setAjout(true); setOuvert(true); }}><Ic d={P.plus} taille={15} /></button>
+        <button className="nt-noeud-plus" title="Ajouter une sous-note ici" aria-label="Ajouter une sous-note ici" onClick={() => { setAjout(true); setOuvert(true); }}><Ic d={P.plus} taille={15} /></button>
       </div>
       {ajout && (
         <div style={{ paddingLeft: (p.profondeur + 1) * 20 + 26 }}>
