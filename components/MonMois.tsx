@@ -2,7 +2,8 @@
 // « Mon mois » : tableau de bord concis au-dessus de la saisie.
 //  · répartition du temps saisi par affaire (5 premières + autres), avec les
 //    codes hors affaire regroupés et détaillés ;
-//  · absences Payfit du mois ;
+//  · absences Payfit du mois, et jours de temps partiel (codes AB_TP, AF_TP…),
+//    comptés à part des codes hors affaire ;
 //  · points d'attention (saisie pendant une absence, sur une affaire
 //    terminée, un jour non ouvré), affichés seulement s'il y en a.
 // Calculé sur les données déjà chargées : aucun appel serveur.
@@ -14,6 +15,9 @@ const nb = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 const pct = (v: number, t: number) => (t ? Math.round((100 * v) / t) : 0);
 const GRIS_HORS = '#9aa3ab';
 const GRIS_AUTRES = '#c5ccd3';
+const COULEUR_TP = '#C4B5FD';
+// Temps partiel : codes en « _TP » (AB_TP, AF_TP…), du pôle « Autre » dans Airtable.
+const estTempsPartiel = (a: AffaireLite | undefined) => !!a && /_TP$/i.test(a.code);
 
 interface Segment { id: string; label: string; titre: string; jours: number; couleur: string }
 interface Point { type: string; texte: string; date: string; creneau: Creneau }
@@ -33,10 +37,11 @@ export default function MonMois({ data, affParId, onAller, titre = 'Mon mois', c
 
   const affaires: Segment[] = [];
   const hors: Segment[] = [];
+  const partiel: Segment[] = [];
   for (const [id, jours] of parAffaire) {
     const a = affParId.get(id);
     const seg = { id, label: a?.code || '?', titre: a ? `${a.code} — ${a.nom}` : 'Affaire inconnue', jours, couleur: a ? (a.horsAffaire ? couleurAffaire(a) : couleur(a)) : couleurAffaire(null) };
-    (a?.horsAffaire ? hors : affaires).push(seg);
+    (estTempsPartiel(a) ? partiel : a?.horsAffaire ? hors : affaires).push(seg);
   }
   affaires.sort((x, y) => y.jours - x.jours);
   hors.sort((x, y) => y.jours - x.jours);
@@ -48,6 +53,13 @@ export default function MonMois({ data, affParId, onAller, titre = 'Mon mois', c
       id: 'autres', label: `Autres affaires (${reste.length})`, couleur: GRIS_AUTRES,
       titre: reste.map(s => `${s.label} ${nb(s.jours)} j`).join(' · '),
       jours: reste.reduce((s, x) => s + x.jours, 0),
+    });
+  }
+  const joursPartiel = partiel.reduce((s, x) => s + x.jours, 0);
+  if (joursPartiel) {
+    segments.push({
+      id: 'partiel', label: 'Temps partiel', couleur: COULEUR_TP,
+      titre: partiel.map(s => `${s.label} ${nb(s.jours)} j`).join(' · '), jours: joursPartiel,
     });
   }
   const joursHors = hors.reduce((s, x) => s + x.jours, 0);
@@ -85,6 +97,11 @@ export default function MonMois({ data, affParId, onAller, titre = 'Mon mois', c
             : demiAbsences ? <><strong>{nb(demiAbsences / 2)} j</strong> d&apos;absence (Payfit)</>
             : 'Aucune absence'}
         </span>
+        {joursPartiel > 0 && (
+          <span className="mm-chiffre" title={`Jours saisis sur un code de temps partiel (${partiel.map(s => s.label).join(', ')})`}>
+            <strong>{nb(joursPartiel)} j</strong> de temps partiel
+          </span>
+        )}
         {actions && <span className="mm-actions">{actions}</span>}
       </div>
 
