@@ -183,6 +183,16 @@ export const VALIDATION = {
     actif: 'fldLFrSAardlVWKZO',        // lignes Paramètre
     description: 'fldHERif4417af1R4',  // lignes Paramètre
     nonTravailles: 'fldaI5E737eLo5UgJ', // lignes Mois : demi-journées ouvrées désactivées (JSON)
+    // Lignes de type « Note » (Mes notes, créées le 30/11/2026)
+    noteTitre: 'fldSaY9ptM8oGh3cp',
+    noteContenu: 'fldHp8wX38Sig8JKA',
+    noteAffaire: 'fldkXNXBeYVaZOFJU',   // ID de l'enregistrement Affaire (rec…)
+    noteParente: 'flddDvtA6Fly4bahi',   // ID de la note parente (rec…), vide = racine
+    noteEtat: 'fldzhY5n2i4eVLhwe',      // Active / Archivée / Corbeille
+    noteCouleur: 'fldEvDbMz0QOhLbep',
+    noteEpinglee: 'fldrlYGyW5ye4imaX',
+    noteCorbeilleLe: 'fld57bxKIrpYiVjiR',
+    noteModifieeLe: 'fldJGit9HA2Zd8Xy4',  // dernière modification (champ calculé)
   },
 };
 
@@ -200,4 +210,6 @@ export const NOMS = {
   validationEnv: 'Environnement',
   validationCommentaires: 'Commentaires',
   affaireClef: 'Clef',
+  validationType: 'Type',
+  validationEmail: 'Email',
 };

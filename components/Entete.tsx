@@ -16,6 +16,7 @@ const ICONES = {
   graphique: 'M3 3v18h18M7 15l4-4 3 3 5-6',
   reglages: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
   import: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
+  note: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5',
   sortie: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
 };
 type NomIcone = keyof typeof ICONES;
@@ -53,6 +54,7 @@ export default function Entete({ nom, email, admin, peutBasculer }: { nom: strin
     // Liste / Calendrier et En cours / Terminées sont des onglets dans chaque page.
     { titre: '', items: [
       { href: '/affaires', label: 'Mes affaires', icone: 'dossier' },
+      { href: '/notes', label: 'Mes notes', icone: 'note' },
       { href: '/saisie', label: 'Mon temps de travail', icone: 'calendrier' },
     ] },
   ];
