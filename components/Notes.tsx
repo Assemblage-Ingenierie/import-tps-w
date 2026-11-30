@@ -212,8 +212,11 @@ export default function Notes() {
   else if (vue === 'archives') cartes = (notes || []).filter(n => n.etat === 'Archivée' && ancetres(n).every(a => a.etat === 'Active'));
   else if (n0) cartes = toutes.filter(n => (n.virtuelle || toutActif(n)) && n.id !== courante?.id);
   else if (courante) cartes = enfants(courante.id).filter(n => n.etat === 'Active');
-  else cartes = toutes.filter(n => !n.parentId && (n.virtuelle || n.etat === 'Active'));
-  cartes = cartes.filter(correspond).sort(tri);
+  // Dans une note ouverte, les sous-notes s'affichent en arborescence dans la bulle (plus de mosaïque).
+  const enArbo = vue === 'notes' && !!courante && !n0;
+  const descendantsActifs = (id: string): number => enfants(id).filter(x => x.etat === 'Active').reduce((s, x) => s + 1 + descendantsActifs(x.id), 0);
+
+  cartes = enArbo ? [] : cartes.filter(correspond).sort(tri);
   const epinglees = vue === 'notes' && !n0 ? cartes.filter(n => n.epinglee) : [];
   const autres = vue === 'notes' && !n0 ? cartes.filter(n => !n.epinglee) : cartes;
   const nbArchives = (notes || []).filter(n => n.etat === 'Archivée').length;
@@ -287,6 +290,15 @@ export default function Notes() {
           <Editeur key={courante.id} note={courante} titreFixe={!courante.parentId && !!courante.affaireId} sousTitre={sousTitreDe(courante)}
             onChanger={maj => patcher(courante.id, maj)}
             onRetour={() => aller({ note: courante.parentId })}
+            arbo={
+              <div className="nt-arbo">
+                <div className="nt-arbo-titre">Sous-notes {descendantsActifs(courante.id) > 0 && <span className="ma-compte">{descendantsActifs(courante.id)}</span>}</div>
+                {courante.virtuelle || !enfants(courante.id).some(x => x.etat === 'Active')
+                  ? <div className="nt-arbo-vide">Pas encore de sous-note : ajoute un sujet ci-dessous.</div>
+                  : <Arbo tous={notes || []} parentId={courante.id} profondeur={0} onOuvrir={id => aller({ note: id })} onCreer={(p, titre) => creer(p, { titre })} />}
+                <AjoutLigne libelle="Ajouter une sous-note…" onAjouter={t => creer(courante.id, { titre: t })} />
+              </div>
+            }
             actions={!courante.virtuelle ? <>
               <button title={courante.epinglee ? 'Désépingler' : 'Épingler'} className={courante.epinglee ? 'on' : ''} onClick={() => patcher(courante.id, { epinglee: !courante.epinglee })}><Ic d={P.epingle} /></button>
               <div className="nt-pal-zone">
@@ -296,10 +308,6 @@ export default function Notes() {
               <button title="Archiver" onClick={() => changerEtat(courante, 'Archivée')}><Ic d={P.archive} /></button>
               <button title="Mettre à la corbeille" onClick={() => changerEtat(courante, 'Corbeille')}><Ic d={P.corbeille} /></button>
             </> : null} />
-          <div className="nt-section">
-            <h2>Sous-notes {cartes.length > 0 && <span className="ma-compte">{cartes.length}</span>}</h2>
-            <NouvelleNote libelle="Ajouter une sous-note…" onCreer={c => creer(courante.id, c)} />
-          </div>
         </>
       )}
 
@@ -315,7 +323,7 @@ export default function Notes() {
       {notes && epinglees.length > 0 && <><h3 className="nt-groupe">Épinglées</h3><div className="nt-mosaique">{epinglees.map(carte)}</div></>}
       {notes && epinglees.length > 0 && autres.length > 0 && <h3 className="nt-groupe">Autres</h3>}
       {notes && autres.length > 0 && <div className="nt-mosaique">{autres.map(carte)}</div>}
-      {notes && !cartes.length && (
+      {notes && !cartes.length && !enArbo && (
         <div className="nt-rien">
           {n0 ? 'Aucune note ne correspond.' : vue === 'archives' ? 'Aucune note archivée.' : vue === 'corbeille' ? 'La corbeille est vide.' : courante ? 'Pas encore de sous-note : ajoute un sujet ci-dessus.' : 'Aucune note.'}
         </div>
@@ -343,9 +351,9 @@ function Palette({ actuelle, onChoisir }: { actuelle: string; onChoisir: (c: str
 }
 
 // Éditeur de la note ouverte : enregistrement automatique 0,7 s après la frappe.
-function Editeur({ note, titreFixe, sousTitre, onChanger, onRetour, actions }: {
+function Editeur({ note, titreFixe, sousTitre, onChanger, onRetour, actions, arbo }: {
   note: Note; titreFixe: boolean; sousTitre: string;
-  onChanger: (maj: Partial<Note>) => void; onRetour: () => void; actions: React.ReactNode;
+  onChanger: (maj: Partial<Note>) => void; onRetour: () => void; actions: React.ReactNode; arbo?: React.ReactNode;
 }) {
   const [titre, setTitre] = useState(note.titre);
   const [contenu, setContenu] = useState(note.contenu);
@@ -402,6 +410,7 @@ function Editeur({ note, titreFixe, sousTitre, onChanger, onRetour, actions }: {
       </div>
       <textarea ref={zone} className="nt-ed-contenu" value={contenu} placeholder="Prendre une note… (« [ ] » pour une case à cocher)"
         onChange={e => { setContenu(e.target.value); planifier({ contenu: e.target.value }); }} onKeyDown={clavier} autoFocus={!titreFixe && !note.titre} />
+      {arbo}
       <div className="nt-ed-pied">
         <button title="Case à cocher" onClick={caseACocher}><Ic d={P.liste} /></button>
         {actions}
@@ -442,6 +451,71 @@ function NouvelleNote({ libelle, onCreer }: { libelle: string; onCreer: (c: Part
         </div>
         <button className="btn btn-sec btn-sm nt-fermer" onClick={fermer}>Fermer</button>
       </div>
+    </div>
+  );
+}
+
+// ── Arborescence des sous-notes, dans la bulle de la note ouverte ──
+// Chevron pour déplier, clic pour ouvrir, « + » au survol pour ajouter une
+// sous-note à cet endroit. Composants au niveau du module : l'état déplié
+// est conservé pendant la frappe et les enregistrements.
+type PropsArbo = { tous: Note[]; parentId: string; profondeur: number; onOuvrir: (id: string) => void; onCreer: (parentId: string, titre: string) => Promise<string | null> };
+const triArbo = (a: Note, b: Note) => Number(b.epinglee) - Number(a.epinglee) || (b.modifieeLe || '').localeCompare(a.modifieeLe || '');
+const actives = (tous: Note[], id: string) => tous.filter(n => n.parentId === id && n.etat === 'Active');
+
+function Arbo(p: PropsArbo) {
+  const liste = actives(p.tous, p.parentId).sort(triArbo);
+  if (!liste.length) return null;
+  return <ul className="nt-arbre" role={p.profondeur ? 'group' : 'tree'}>{liste.map(n => <Branche key={n.id} {...p} n={n} />)}</ul>;
+}
+
+function Branche({ n, ...p }: PropsArbo & { n: Note }) {
+  const nb = actives(p.tous, n.id).length;
+  const [ouvert, setOuvert] = useState(p.profondeur < 1);
+  const [ajout, setAjout] = useState(false);
+  const apercu = n.contenu.split('\n').find(l => l.trim())?.replace(/^\s*\[( |x|X)\]\s?/, '') || '';
+  return (
+    <li role="treeitem" aria-expanded={nb ? ouvert : undefined}>
+      <div className="nt-noeud" style={{ paddingLeft: p.profondeur * 20 }}>
+        <button className={`nt-chevron ${nb ? '' : 'vide'} ${ouvert ? 'ouvert' : ''}`} aria-label={ouvert ? 'Replier' : 'Déplier'} disabled={!nb} onClick={() => setOuvert(o => !o)}>›</button>
+        <span className="nt-pastille" style={{ background: n.couleur ? fondDe(n.couleur) : '#E5E7EB' }} />
+        <button className="nt-noeud-lien" onClick={() => p.onOuvrir(n.id)}>
+          <span className="nt-noeud-titre">{n.titre || <em>Sans titre</em>}</span>
+          {apercu && <span className="nt-noeud-apercu">{apercu}</span>}
+        </button>
+        {n.epinglee && <span className="nt-epingle-ic"><Ic d={P.epingle} taille={13} /></span>}
+        {nb > 0 && <span className="nt-noeud-nb">{nb}</span>}
+        <button className="nt-noeud-plus" title="Ajouter une sous-note ici" onClick={() => { setAjout(true); setOuvert(true); }}><Ic d={P.plus} taille={15} /></button>
+      </div>
+      {ajout && (
+        <div style={{ paddingLeft: (p.profondeur + 1) * 20 + 26 }}>
+          <AjoutLigne libelle="Titre de la sous-note…" auto onAjouter={t => p.onCreer(n.id, t)} onFermer={() => setAjout(false)} />
+        </div>
+      )}
+      {ouvert && <Arbo {...p} parentId={n.id} profondeur={p.profondeur + 1} />}
+    </li>
+  );
+}
+
+// Ligne « + Ajouter une sous-note… » : Entrée crée (la ligne reste ouverte
+// pour enchaîner), Échap ou clic ailleurs sur une ligne vide ferme.
+function AjoutLigne({ libelle, onAjouter, onFermer, auto }: { libelle: string; onAjouter: (titre: string) => Promise<string | null>; onFermer?: () => void; auto?: boolean }) {
+  const [actif, setActif] = useState(!!auto);
+  const [titre, setTitre] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const fermer = () => { setTitre(''); setActif(false); onFermer?.(); };
+  if (!actif) return <button className="nt-ajout-ligne" onClick={() => setActif(true)}><Ic d={P.plus} taille={15} /> {libelle}</button>;
+  return (
+    <div className="nt-ajout-ligne actif">
+      <Ic d={P.plus} taille={15} />
+      <input autoFocus value={titre} placeholder={libelle} disabled={envoi}
+        onChange={e => setTitre(e.target.value)}
+        onBlur={() => { if (!titre.trim() && !envoi) fermer(); }}
+        onKeyDown={async e => {
+          if (e.key === 'Escape') fermer();
+          if (e.key === 'Enter' && titre.trim()) { setEnvoi(true); await onAjouter(titre.trim()); setEnvoi(false); setTitre(''); }
+        }} />
+      <span className="nt-ajout-aide">Entrée pour ajouter</span>
     </div>
   );
 }
