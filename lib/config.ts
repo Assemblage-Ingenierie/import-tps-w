@@ -102,6 +102,7 @@ export const COLLAB = {
     nom: 'fld2VZtRM5lZ8cL4h',
     idPayfit: 'fldrSXfg6Uyf6mOJv',
     pole: 'fldpCWVJMsYfwmLIK', // « Pôle » : STR, ENV ou DEV (créé le 17/11/2026)
+    sortie: 'fldIVkUZpECohwm7c', // « Date de sortie » : dernier jour de présence (créé le 01/12/2026)
   },
 };
 

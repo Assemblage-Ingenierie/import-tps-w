@@ -2,7 +2,7 @@
 // l'exercice du mois), statut, complétude, points d'attention.
 import { exigerAdmin, gerer, json, ErreurHttp } from '@/lib/auth';
 import { estMoisValide, exerciceDe, joursDuMois, estOuvre } from '@/lib/dates';
-import { fiches, affairesParId } from '@/lib/referentiels';
+import { fiches, affairesParId, sortieDe } from '@/lib/referentiels';
 import { saisiesDeTousLeMois, type Saisie } from '@/lib/temps';
 import { MOIS_OUVERTURE } from '@/lib/config';
 import { statutsDuMois, cleMois, validerEnLot, commentairesDuMois } from '@/lib/mois';
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       fiches(), saisiesDeTousLeMois(ym), statutsDuMois(ym), chargerAbsences().catch(() => null), affairesParId(), commentairesDuMois(ym),
     ]);
     const ouvres = joursDuMois(ym).filter(estOuvre);
-    const lignes: LigneValidation[] = toutes.filter(f => f.exercice === ex).map(f => {
+    const lignes: LigneValidation[] = toutes.filter(f => f.exercice === ex && !(sortieDe(toutes, f.prenom) && sortieDe(toutes, f.prenom) < ym + '-01')).map(f => {
       const nom = toutes.find(x => x.prenom === f.prenom && x.nom)?.nom || f.nom;
       const email = toutes.find(x => x.prenom === f.prenom && x.email)?.email || null;
       const siennes = saisies.filter(s => s.prenom === f.prenom);

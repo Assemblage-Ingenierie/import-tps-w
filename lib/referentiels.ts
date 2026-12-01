@@ -65,12 +65,13 @@ export interface Fiche {
   nom: string;
   idPayfit: string;
   pole: string;     // « STR », « ENV », « DEV » ou vide
+  sortie: string;   // « Date de sortie » AAAA-MM-JJ, ou vide
 }
 
 export function fiches(): Promise<Fiche[]> {
   return memo('ref:fiches', 10 * 60 * 1000, async () => {
     const f = COLLAB.f;
-    const recs = await lister(COLLAB.table, { fields: [f.cle, f.prenom, f.exercice, f.cout, f.email, f.nom, f.idPayfit, f.pole] });
+    const recs = await lister(COLLAB.table, { fields: [f.cle, f.prenom, f.exercice, f.cout, f.email, f.nom, f.idPayfit, f.pole, f.sortie] });
     return recs.map(r => ({
       id: r.id,
       cle: texte(r.fields[f.cle]),
@@ -81,8 +82,15 @@ export function fiches(): Promise<Fiche[]> {
       nom: texte(r.fields[f.nom]).trim(),
       idPayfit: texte(r.fields[f.idPayfit]).trim(),
       pole: texte(r.fields[f.pole]).trim(),
+      sortie: texte(r.fields[f.sortie]).trim().slice(0, 10),
     })).filter(x => x.prenom);
   });
+}
+
+// Date de sortie d'une personne : la plus récente renseignée sur ses fiches
+// (vide si elle est toujours là).
+export function sortieDe(toutes: Fiche[], prenom: string): string {
+  return toutes.filter(x => x.prenom === prenom && x.sortie).map(x => x.sortie).sort().pop() || '';
 }
 
 // Une personne (indépendamment de l'exercice), identifiée par son prénom tel
@@ -105,6 +113,10 @@ function personneDepuis(toutes: Fiche[], prenom: string, defautNom = '', defautE
 export async function personneDuCompte(u: Utilisateur, aujourdhui: string): Promise<Personne> {
   const toutes = await fiches();
   const parEmail = toutes.find(x => x.email === u.email);
+  if (parEmail) {
+    const sortie = sortieDe(toutes, parEmail.prenom);
+    if (sortie && sortie < aujourdhui) throw new ErreurHttp(403, "Votre accès à Carnet a pris fin à votre date de sortie. Contactez un administrateur en cas d'erreur.");
+  }
   if (parEmail) return personneDepuis(toutes, parEmail.prenom, u.famille, u.email);
   const ex = exerciceDe(aujourdhui);
   const g = normNom(u.prenom);
