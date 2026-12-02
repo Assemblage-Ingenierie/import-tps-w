@@ -17,7 +17,7 @@ export default function Login() {
     (async () => {
       const conf = await fetch('/api/me').then(r => r.json()).catch(() => ({}));
       if (annule) return;
-      if (conf.connecte) { location.replace('/saisie'); return; }
+      if (conf.connecte) { location.replace('/'); return; }
       if (!conf.clientId) { setMsg({ t: 'Application non configurée', d: 'La variable GOOGLE_CLIENT_ID n\'est pas définie côté serveur.', err: true }); return; }
       const s = document.createElement('script');
       s.src = 'https://accounts.google.com/gsi/client';
@@ -34,7 +34,7 @@ export default function Login() {
                 body: JSON.stringify({ credential: rep.credential }),
               });
               const d = await r.json().catch(() => ({}));
-              if (r.ok) { location.replace('/saisie'); return; }
+              if (r.ok) { location.replace('/'); return; }
               setMsg({ t: d.erreur || 'Connexion refusée', d: d.detail, err: true });
             } catch (e) {
               setMsg({ t: 'Erreur réseau', d: String((e as Error).message), err: true });

@@ -1,7 +1,7 @@
 // Référentiels Airtable mis en cache : affaires et fiches collaborateur.
 import { AFFAIRE, COLLAB, ETATS_CLOS } from './config';
 import { lister, memo, texte, nombre, liste } from './airtable';
-import { exerciceDe, normNom } from './dates';
+import { exerciceDe, normNom, aujourdhuiParis } from './dates';
 import { ErreurHttp } from './erreurs';
 import type { AffaireLite } from './types';
 import type { Utilisateur } from './session';
@@ -125,6 +125,14 @@ export async function personneDuCompte(u: Utilisateur, aujourdhui: string): Prom
   throw new ErreurHttp(404, candidats.length > 1
     ? `Plusieurs fiches Collaborateur portent le prénom « ${u.prenom} ». Renseignez votre email dans le champ Email de votre fiche Airtable.`
     : `Aucune fiche Collaborateur ne correspond à ${u.email}. Demandez à un administrateur de renseigner votre email dans Airtable (table Collaborateur, champ Email).`);
+}
+
+// Le compte correspond-il à une fiche Collaborateur ? Un compte de gestion
+// (ex. gestion@) n'en a pas : il n'a pas de temps à saisir. En cas d'erreur
+// Airtable, on suppose que oui (comportement habituel).
+export async function aUneFiche(u: Utilisateur): Promise<boolean> {
+  try { await personneDuCompte(u, aujourdhuiParis()); return true; }
+  catch (e) { return !(e instanceof ErreurHttp && e.status === 404); }
 }
 
 export async function personneParPrenom(prenom: string): Promise<Personne> {

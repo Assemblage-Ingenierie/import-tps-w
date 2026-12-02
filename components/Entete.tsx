@@ -31,7 +31,7 @@ function Icone({ nom }: { nom: NomIcone }) {
   );
 }
 
-export default function Entete({ nom, email, admin, peutBasculer }: { nom: string; email: string; admin: boolean; peutBasculer: boolean; test?: boolean }) {
+export default function Entete({ nom, email, admin, peutBasculer, perso = true }: { nom: string; email: string; admin: boolean; peutBasculer: boolean; perso?: boolean; test?: boolean }) {
   const [ouvert, setOuvert] = useState(false);
   const [bascule, setBascule] = useState(false);
   const chemin = usePathname();
@@ -50,7 +50,7 @@ export default function Entete({ nom, email, admin, peutBasculer }: { nom: strin
     location.assign(vue === 'user' && ici.startsWith('/admin') ? '/saisie' : ici);
   }
 
-  const sections: Section[] = [
+  const sections: Section[] = !perso ? [] : [
     // Liste / Calendrier et En cours / Terminées sont des onglets dans chaque page.
     { titre: '', items: [
       { href: '/affaires', label: 'Mes affaires', icone: 'dossier' },
