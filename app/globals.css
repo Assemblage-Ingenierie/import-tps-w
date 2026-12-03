@@ -877,3 +877,7 @@ button.nt-ajout-ligne:hover { background: rgba(17,24,39,.045); color: var(--roug
 .cloche-nb { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }
 @keyframes cloche-tinte { 0%,100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } }
 @media (prefers-reduced-motion: reduce) { .cloche.active { animation: none; } }
+
+/* Mes affaires : le code d'une affaire dont je suis CDP permet de me retirer des CDP */
+.ma-code-cdp { background: none; border: none; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; border-bottom: 1px dashed rgba(17,24,39,.25); }
+.ma-code-cdp:hover:not(:disabled) { color: var(--danger); border-bottom-color: var(--danger); }

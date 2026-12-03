@@ -1,7 +1,7 @@
 'use client';
 // « Mes affaires » : affaires dont je suis Chef·fe de projet (CDP) ou Manager
 // dans Airtable, réparties en cours / terminées selon « Etat interne ».
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import type { AffaireLite, AffaireMienne } from '@/lib/types';
@@ -13,26 +13,6 @@ const nb = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 // États proposés (options de « Etat interne »), dans l'ordre de vie d'une affaire.
 const ETATS = ['AO', 'Etude', 'Chantier', 'En Cours', 'Livré', 'Terminé', 'Annulé', 'Interrompu'];
 const eur = (v: number | null | undefined) => (v == null ? '—' : Math.round(v).toLocaleString('fr-FR') + ' €');
-
-// Menu « ⋯ » d'une ligne : se ferme au clic à l'extérieur ou sur Échap.
-function MenuLigne({ children }: { children: React.ReactNode }) {
-  const [ouvert, setOuvert] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!ouvert) return;
-    const f = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOuvert(false); };
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOuvert(false); };
-    document.addEventListener('mousedown', f);
-    document.addEventListener('keydown', k);
-    return () => { document.removeEventListener('mousedown', f); document.removeEventListener('keydown', k); };
-  }, [ouvert]);
-  return (
-    <div className="ma-menu" ref={ref}>
-      <button className="ma-plus" aria-label="Plus d’actions" aria-expanded={ouvert} onClick={() => setOuvert(o => !o)}>⋯</button>
-      {ouvert && <div className="ma-menu-liste" onClick={() => setOuvert(false)}>{children}</div>}
-    </div>
-  );
-}
 
 function MesAffaires() {
   const params = useSearchParams();
@@ -117,7 +97,10 @@ function MesAffaires() {
                 <div className="ma-affaire">
                   <div>
                     <span className="pastille" style={{ background: clos ? '#9CA3AF' : (couleurs.get(a.id) ?? couleurAffaire(a)) }} />
-                    <span className="ma-code">{a.code}</span>
+                    {cdp && !clos
+                      ? <button className="ma-code ma-code-cdp" disabled={enCours === a.id} title="Me retirer des Chef·fe·s de projet"
+                          onClick={() => { if (confirm(`Te retirer des Chef·fe·s de projet de ${a.code} ? Les autres CDP de l’affaire sont conservés.`)) agir(a.id, { action: 'cdp', ajouter: false }, `Tu n’es plus Chef·fe de projet de ${a.code} : l’affaire est retirée de tes affaires.`); }}>{a.code}</button>
+                      : <span className="ma-code">{a.code}</span>}
                     {a.pole && <span className="ma-etiquette">{a.pole}</span>}
                     {cdp && <span className="ma-etiquette" title="Chef·fe de projet">CDP</span>}
                     {a.role.includes('Manager') && <span className="ma-etiquette">Manager</span>}
@@ -148,13 +131,6 @@ function MesAffaires() {
                   {clos
                     ? (a.gerable && <button className="btn btn-sec btn-sm ma-action" disabled={enCours === a.id} onClick={() => agir(a.id, { action: 'etat', etat: 'En Cours' }, `${a.code} rouverte : elle repasse dans « En cours ».`)}>Rouvrir</button>)
                     : <Link className="btn btn-sec btn-sm ma-action" href="/saisie">Saisir</Link>}
-                  {cdp && (
-                    <MenuLigne>
-                      <button disabled={enCours === a.id} onClick={() => { if (confirm(`Te retirer des Chef·fe·s de projet de ${a.code} ? Les autres CDP de l’affaire sont conservés.`)) agir(a.id, { action: 'cdp', ajouter: false }, `Tu n’es plus Chef·fe de projet de ${a.code} : l’affaire est retirée de tes affaires.`); }}>
-                        Me retirer des CDP
-                      </button>
-                    </MenuLigne>
-                  )}
                 </div>
               </div>
             );
