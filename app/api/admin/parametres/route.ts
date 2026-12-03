@@ -2,11 +2,12 @@ import { exigerAdmin, gerer, json, ErreurHttp } from '@/lib/auth';
 import { balanceVisibleUsers, definirBalanceVisible, facturationVisibleUsers, definirFacturationVisible } from '@/lib/mois';
 import { envCourant } from '@/lib/config';
 import { listeAdmins } from '@/lib/session';
+import { appelsParMois } from '@/lib/airtable';
 
 export async function GET() {
   return gerer(async () => {
     await exigerAdmin();
-    return json({ balanceVisibleUsers: (await balanceVisibleUsers()).actif, facturationVisibleUsers: (await facturationVisibleUsers()).actif, admins: listeAdmins(), env: envCourant() });
+    return json({ balanceVisibleUsers: (await balanceVisibleUsers()).actif, facturationVisibleUsers: (await facturationVisibleUsers()).actif, admins: listeAdmins(), env: envCourant(), appels: await appelsParMois().catch(() => null) });
   });
 }
 

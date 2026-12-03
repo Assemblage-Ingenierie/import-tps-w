@@ -4,7 +4,8 @@
 // mois. D'où : une file qui espace les appels d'une même instance (≥ 220 ms),
 // une reprise sur 429, des lots de 10 en écriture, et un cache mémoire des
 // référentiels (voir memo()).
-import { BASE_ID } from './config';
+import { after } from 'next/server';
+import { BASE_ID, VALIDATION, NOMS } from './config';
 import { ErreurHttp } from './erreurs';
 
 export type Champs = Record<string, unknown>;
@@ -24,7 +25,7 @@ function espacer<T>(fn: () => Promise<T>): Promise<T> {
   return suite;
 }
 
-async function appel(chemin: string, init: RequestInit = {}, essai = 0): Promise<any> {
+async function appel(chemin: string, init: RequestInit = {}, essai = 0, compte = true): Promise<any> {
   const token = process.env.AIRTABLE_TOKEN;
   if (!token) throw new ErreurHttp(503, 'AIRTABLE_TOKEN non configuré');
   const r = await espacer(() => fetch(`https://api.airtable.com/v0/${BASE_ID}/${chemin}`, {
@@ -33,9 +34,10 @@ async function appel(chemin: string, init: RequestInit = {}, essai = 0): Promise
     signal: AbortSignal.timeout(20000),
     cache: 'no-store',
   }));
+  if (compte) compter();
   if (r.status === 429 && essai < 3) {
     await new Promise(res => setTimeout(res, 1500 * (essai + 1)));
-    return appel(chemin, init, essai + 1);
+    return appel(chemin, init, essai + 1, compte);
   }
   const texte = await r.text();
   let data: any = {};
@@ -116,12 +118,84 @@ export async function supprimer(table: string, ids: string[]): Promise<void> {
 export async function brut(chemin: string, init: RequestInit): Promise<Response> {
   const token = process.env.AIRTABLE_TOKEN;
   if (!token) throw new ErreurHttp(503, 'AIRTABLE_TOKEN non configuré');
+  compter();
   return espacer(() => fetch(`https://api.airtable.com/v0/${chemin}`, {
     ...init,
     headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(20000),
     cache: 'no-store',
   }));
+}
+
+// ── Compteur d'appels API Airtable ───────────────────────────────────────
+// Chaque requête envoyée à l'API (page de liste, lot d'écriture, reprise sur
+// 429, relais) est comptée par jour (heure de Paris). Les comptes s'accumulent
+// en mémoire et sont reportés dans la ligne « COMPTEUR|AAAA-MM » de la table
+// AI Timesheet tous les 25 appels ou toutes les 5 minutes ; les 2 appels du
+// report sont comptés aussi. Approximatif : une instance arrêtée avant son
+// report perd ses derniers comptes, et deux reports simultanés peuvent se
+// recouvrir.
+export const CLE_COMPTEUR = 'COMPTEUR|';
+const enAttente = new Map<string, number>(); // 'AAAA-MM-JJ' → appels
+let dernierReport = Date.now();
+let reportEnCours: Promise<void> | null = null;
+const jourParis = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+
+function compter(n = 1): void {
+  const j = jourParis();
+  enAttente.set(j, (enAttente.get(j) || 0) + n);
+  let total = 0;
+  for (const v of enAttente.values()) total += v;
+  if (reportEnCours || (total < 25 && Date.now() - dernierReport < 5 * 60 * 1000)) return;
+  try { after(() => reporterAppels()); } catch { void reporterAppels().catch(() => undefined); }
+}
+
+export function reporterAppels(): Promise<void> {
+  if (reportEnCours) return reportEnCours;
+  if (!enAttente.size) return Promise.resolve();
+  const lot = new Map(enAttente);
+  enAttente.clear();
+  dernierReport = Date.now();
+  const f = VALIDATION.f;
+  reportEnCours = (async () => {
+    const parMois = new Map<string, Map<string, number>>();
+    for (const [j, n] of lot) {
+      const m = j.slice(0, 7);
+      if (!parMois.has(m)) parMois.set(m, new Map());
+      parMois.get(m)!.set(j.slice(8), n);
+    }
+    for (const [mois, jours] of parMois) {
+      const cle = CLE_COMPTEUR + mois;
+      try {
+        const d = await appel(`${VALIDATION.table}?${new URLSearchParams({ returnFieldsByFieldId: 'true', 'fields[]': f.description, filterByFormula: `{${NOMS.validationCle}}=${chaine(cle)}`, maxRecords: '1' })}`, {}, 0, false);
+        const r = d.records?.[0];
+        let compte: Record<string, number> = {};
+        try { compte = JSON.parse(texte(r?.fields?.[f.description]) || '{}').jours || {}; } catch { compte = {}; }
+        const aujourd = jourParis();
+        jours.set(aujourd.slice(8), (jours.get(aujourd.slice(8)) || 0) + (aujourd.startsWith(mois) ? 2 : 0));
+        for (const [j, n] of jours) compte[j] = (compte[j] || 0) + n;
+        const description = JSON.stringify({ jours: compte });
+        const fields = { [f.cle]: cle, [f.type]: 'Paramètre', [f.description]: description };
+        if (r) await appel(VALIDATION.table, { method: 'PATCH', body: JSON.stringify({ records: [{ id: r.id, fields: { [f.description]: description } }], typecast: true }) }, 0, false);
+        else await appel(VALIDATION.table, { method: 'POST', body: JSON.stringify({ records: [{ fields }], typecast: true }) }, 0, false);
+      } catch {
+        for (const [j, n] of jours) enAttente.set(`${mois}-${j}`, (enAttente.get(`${mois}-${j}`) || 0) + n);
+      }
+    }
+  })().finally(() => { reportEnCours = null; });
+  return reportEnCours;
+}
+
+// Appels comptés, par mois (les plus récents d'abord), pour la page Paramètres.
+export async function appelsParMois(): Promise<{ mois: string; total: number; jours: Record<string, number> }[]> {
+  await reporterAppels().catch(() => undefined);
+  const f = VALIDATION.f;
+  const recs = await lister(VALIDATION.table, { fields: [f.cle, f.description], filterByFormula: `LEFT({${NOMS.validationCle}},${CLE_COMPTEUR.length})=${chaine(CLE_COMPTEUR)}` });
+  return recs.map(r => {
+    let jours: Record<string, number> = {};
+    try { jours = JSON.parse(texte(r.fields[f.description]) || '{}').jours || {}; } catch { jours = {}; }
+    return { mois: texte(r.fields[f.cle]).slice(CLE_COMPTEUR.length), total: Object.values(jours).reduce((s, n) => s + n, 0), jours };
+  }).filter(x => /^\d{4}-\d{2}$/.test(x.mois)).sort((a, b) => b.mois.localeCompare(a.mois));
 }
 
 // ── Helpers de lecture de valeurs ────────────────────────────────────────

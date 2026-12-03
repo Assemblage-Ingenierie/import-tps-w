@@ -1,8 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 
+const QUOTA = 100000;
+
 export default function PageParametres() {
-  const [d, setD] = useState<{ balanceVisibleUsers: boolean; facturationVisibleUsers: boolean; admins: string[]; env: string } | null>(null);
+  const [d, setD] = useState<{ balanceVisibleUsers: boolean; facturationVisibleUsers: boolean; admins: string[]; env: string; appels: { mois: string; total: number; jours: Record<string, number> }[] | null } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
 
@@ -44,6 +46,24 @@ export default function PageParametres() {
           <strong>Administrateurs</strong>
           <p className="discret">Définis par la variable d&apos;environnement Vercel <code>ADMIN_EMAILS</code>. Tout autre compte @assemblage.net a le rôle User.</p>
           <ul>{d.admins.map(a => <li key={a}>{a}</li>)}</ul>
+        </div>
+        <div className="carte">
+          <strong>Appels API Airtable</strong>
+          <p className="discret">Requêtes envoyées par Carnet à Airtable (preview comprise), comptées depuis le 3 décembre 2026. Quota du plan Team : {QUOTA.toLocaleString('fr-FR')} appels par mois pour tout l&apos;espace, autres outils compris. Compte approximatif, à quelques appels près.</p>
+          {!d.appels ? <p className="discret">Compteur indisponible.</p>
+            : !d.appels.length ? <p className="discret">Pas encore d&apos;appel compté.</p>
+            : <table className="tableau tableau-appels">
+                <thead><tr><th>Mois</th><th className="num">Appels</th><th className="num">Moyenne / jour</th><th className="num">Part du quota</th></tr></thead>
+                <tbody>{d.appels.map(a => {
+                  const nj = Object.keys(a.jours).length || 1;
+                  return <tr key={a.mois}>
+                    <td>{new Date(a.mois + '-01T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</td>
+                    <td className="num">{a.total.toLocaleString('fr-FR')}</td>
+                    <td className="num">{Math.round(a.total / nj).toLocaleString('fr-FR')}</td>
+                    <td className="num">{(100 * a.total / QUOTA).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</td>
+                  </tr>;
+                })}</tbody>
+              </table>}
         </div>
         <div className="carte">
           <strong>Environnement</strong>
