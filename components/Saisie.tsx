@@ -170,6 +170,16 @@ export default function Saisie({ prenom }: { prenom?: string }) {
 
   useEffect(() => { charger(); }, [charger]);
   useEffect(() => { if (params.get('commentaires') === '1') setPanneau('commentaires'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Nombre de commentaires du mois (cloche) : rechargé au changement de mois
+  // et à la fermeture du panneau des commentaires.
+  const [nbComm, setNbComm] = useState(0);
+  useEffect(() => {
+    if (panneau === 'commentaires') return;
+    let vivant = true;
+    appel<Commentaire[]>(`/api/commentaires?ym=${ym}${prenom ? `&prenom=${encodeURIComponent(prenom)}` : ''}`)
+      .then(l => { if (vivant) setNbComm(l.length); }).catch(() => {});
+    return () => { vivant = false; };
+  }, [ym, prenom, panneau]);
   useEffect(() => {
     setRecentes(lireRecentes());
     type ReponseAffaires = { affaires: AffaireLite[]; mes: (AffaireLite & { joursExercice: number })[] };
@@ -721,7 +731,15 @@ export default function Saisie({ prenom }: { prenom?: string }) {
         </div>
         <div className="total-mois">
           <small>Total</small>
-          <strong>{nb(total)} j</strong>
+          <div className="total-ligne">
+            <strong>{nb(total)} j</strong>
+            <button className={`cloche ${nbComm ? 'active' : ''}`} onClick={() => setPanneau('commentaires')}
+              title={nbComm ? `${nbComm} commentaire${nbComm > 1 ? 's' : ''} sur ce mois` : 'Aucun commentaire sur ce mois'}
+              aria-label={nbComm ? `${nbComm} commentaire${nbComm > 1 ? 's' : ''} sur ce mois` : 'Commentaires du mois'}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+              {nbComm > 0 && <span className="cloche-nb">{nbComm > 99 ? '99+' : nbComm}</span>}
+            </button>
+          </div>
           {data && <span className={`statut ${statutClasse} ${data.modifieApresEnvoi ? 'a-resoumettre' : ''}`}>{data.modifieApresEnvoi ? 'À soumettre à nouveau' : data.statut === 'A compléter' ? 'Brouillon' : data.statut}</span>}
         </div>
       </div>

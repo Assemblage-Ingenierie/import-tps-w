@@ -61,7 +61,7 @@ function Validation() {
               <th></th><th>Collaborateur</th><th>Statut</th><th className="num">Complétude</th>
               <th className="num" title="Créneaux où du temps a été saisi sur une absence Payfit (confirmés par le collaborateur)">Saisie sur absence</th>
               <th className="num" title="Saisies sur une affaire clôturée">Affaires clôturées</th>
-              <th className="num" title="Saisies un jour non ouvré confirmées">Jours non ouvrés</th><th>Commentaires</th><th></th>
+              <th className="num" title="Saisies un jour non ouvré confirmées">Jours non ouvrés</th><th>Commentaires</th>
             </tr></thead>
             <tbody>
               {visibles.map(l => (
@@ -69,7 +69,7 @@ function Validation() {
                   <td>{l.statut === 'En attente de validation' && (
                     <input type="checkbox" checked={sel.has(l.prenom)} onChange={() => setSel(s => { const n = new Set(s); if (n.has(l.prenom)) n.delete(l.prenom); else n.add(l.prenom); return n; })} />
                   )}</td>
-                  <td className="nom">{l.prenom} {l.nom}{!l.email && <span className="discret" title="Champ Email vide dans la fiche Collaborateur"> · email ?</span>}</td>
+                  <td className="nom"><Link className="nom-lien" href={`/admin/collaborateur?prenom=${encodeURIComponent(l.prenom)}&ym=${ym}`} title="Ouvrir le mois">{l.prenom} {l.nom}</Link>{!l.email && <span className="discret" title="Champ Email vide dans la fiche Collaborateur"> · email ?</span>}</td>
                   <td><span className={`statut ${CLASSE[l.statut]}`}>{l.statut}</span>{l.soumisLe && <small className="discret"> {l.statut === 'A compléter' ? 'modifié après envoi du ' : ''}{new Date(l.soumisLe).toLocaleDateString('fr-FR')}</small>}</td>
                   <td className={`num ${l.couverts < l.attendus ? 'alerte' : ''}`}>{nb(l.couverts / 2)} / {nb(l.attendus / 2)} j</td>
                   <td className={`num ${l.conflits ? 'alerte' : ''}`}>{l.conflits || '—'}</td>
@@ -80,10 +80,9 @@ function Validation() {
                       <span className="comm-nb">💬 {l.commentaires}</span> <span className="comm-extrait">{l.dernierCommentaire.auteurNom.split(' ')[0]} : {l.dernierCommentaire.texte}</span>
                     </Link>
                   ) : <span className="discret">—</span>}</td>
-                  <td><Link href={`/admin/collaborateur?prenom=${encodeURIComponent(l.prenom)}&ym=${ym}`}>Ouvrir</Link></td>
                 </tr>
               ))}
-              {!visibles.length && <tr><td colSpan={9} className="discret">Aucun collaborateur.</td></tr>}
+              {!visibles.length && <tr><td colSpan={8} className="discret">Aucun collaborateur.</td></tr>}
             </tbody>
           </table>
         </div>
