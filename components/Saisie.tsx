@@ -94,7 +94,7 @@ function noterRecente(id: string) {
   try { localStorage.setItem('tpsw_recentes', JSON.stringify([id, ...lireRecentes().filter(x => x !== id)].slice(0, 6))); } catch { /* stockage indisponible */ }
 }
 
-export default function Saisie({ prenom }: { prenom?: string }) {
+export default function Saisie({ prenom, suivant }: { prenom?: string; suivant?: React.ReactNode }) {
   const router = useRouter();
   const params = useSearchParams();
   const ym = params.get('ym') && /^\d{4}-\d{2}$/.test(params.get('ym')!) ? params.get('ym')! : aujourdhuiParis().slice(0, 7);
@@ -728,6 +728,7 @@ export default function Saisie({ prenom }: { prenom?: string }) {
       <div className="saisie-tete">
         <div>
           <h1>{prenom ? `Temps de travail — ${data ? `${data.collab.prenom} ${data.collab.nom}` : prenom}` : 'Mon temps de travail'}</h1>
+          {suivant && <div className="collab-suivant-ligne">{data?.collab.pole && <span className="ma-etiquette">{data.collab.pole}</span>}{suivant}</div>}
         </div>
         <div className="total-mois">
           <small>Total</small>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { LigneValidation, Statut } from '@/lib/types';
 import { aujourdhuiParis, moisDecale, frMois } from '@/lib/dates';
+import { filtrerLignes, qFiltres } from '@/components/CollabSuivant';
 
 const nb = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 const CLASSE: Record<Statut, string> = { 'A compléter': 'brouillon', 'En attente de validation': 'attente', 'Validée': 'valide', 'Refusée': 'refuse' };
@@ -15,7 +16,16 @@ function Validation() {
   const ym = params.get('ym') || moisDecale(aujourdhuiParis().slice(0, 7), 0);
   const [lignes, setLignes] = useState<LigneValidation[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [filtre, setFiltre] = useState<Statut | ''>('');
+  // Filtres dans l'URL : conservés à l'ouverture d'un collaborateur, pour le
+  // bouton « Suivant » et le retour.
+  const filtre = (params.get('statut') || '') as Statut | '';
+  const pole = params.get('pole') || '';
+  const q = qFiltres(pole, filtre);
+  const changer = (cle: 'statut' | 'pole', v: string) => {
+    const n = new URLSearchParams(params.toString());
+    if (v) n.set(cle, v); else n.delete(cle);
+    router.replace(`?${n.toString()}`);
+  };
   const [enCours, setEnCours] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set());
 
@@ -32,21 +42,27 @@ function Validation() {
 
   async function validerSelection() {
     setEnCours(true); setErr(null);
-    const r = await fetch('/api/admin/validation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ym, prenoms: [...sel] }) });
+    const r = await fetch('/api/admin/validation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ym, prenoms: [...sel].filter(p => visibles.some(l => l.prenom === p)) }) });
     if (!r.ok) { const d = await r.json().catch(() => ({})); setErr(d.erreur || `Erreur ${r.status}`); }
     setEnCours(false); charger();
   }
 
-  const visibles = (lignes || []).filter(l => !filtre || l.statut === filtre);
+  const visibles = filtrerLignes(lignes || [], pole, filtre);
+  const poles = [...new Set((lignes || []).map(l => l.pole).filter(Boolean))].sort();
   return (
     <div>
       <h1>Validation mensuelle</h1>
       <div className="barre-mois">
-        <button className="fleche" aria-label="Mois précédent" onClick={() => router.replace(`?ym=${moisDecale(ym, -1)}`)}>‹</button>
-        <button className="fleche" aria-label="Mois suivant" onClick={() => router.replace(`?ym=${moisDecale(ym, 1)}`)}>›</button>
+        <button className="fleche" aria-label="Mois précédent" onClick={() => router.replace(`?ym=${moisDecale(ym, -1)}${q}`)}>‹</button>
+        <button className="fleche" aria-label="Mois suivant" onClick={() => router.replace(`?ym=${moisDecale(ym, 1)}${q}`)}>›</button>
         <h2>{frMois(ym).replace(/^./, x => x.toUpperCase())}</h2>
         <span className="espace" />
-        <select value={filtre} onChange={e => setFiltre(e.target.value as Statut | '')}>
+        <select value={pole} onChange={e => changer('pole', e.target.value)} aria-label="Filtrer par pôle">
+          <option value="">Tous les pôles</option>
+          {poles.map(p => <option key={p} value={p}>{p}</option>)}
+          {(lignes || []).some(l => !l.pole) && <option value="-">Sans pôle</option>}
+        </select>
+        <select value={filtre} onChange={e => changer('statut', e.target.value)} aria-label="Filtrer par statut">
           <option value="">Tous les statuts</option>
           {Object.keys(CLASSE).map(s => <option key={s}>{s}</option>)}
         </select>
@@ -69,14 +85,14 @@ function Validation() {
                   <td>{l.statut === 'En attente de validation' && (
                     <input type="checkbox" checked={sel.has(l.prenom)} onChange={() => setSel(s => { const n = new Set(s); if (n.has(l.prenom)) n.delete(l.prenom); else n.add(l.prenom); return n; })} />
                   )}</td>
-                  <td className="nom"><Link className="nom-lien" href={`/admin/collaborateur?prenom=${encodeURIComponent(l.prenom)}&ym=${ym}`} title="Ouvrir le mois">{l.prenom} {l.nom}</Link>{!l.email && <span className="discret" title="Champ Email vide dans la fiche Collaborateur"> · email ?</span>}</td>
+                  <td className="nom"><Link className="nom-lien" href={`/admin/collaborateur?prenom=${encodeURIComponent(l.prenom)}&ym=${ym}${q}`} title="Ouvrir le mois">{l.prenom} {l.nom}</Link>{!l.email && <span className="discret" title="Champ Email vide dans la fiche Collaborateur"> · email ?</span>}</td>
                   <td><span className={`statut ${CLASSE[l.statut]}`}>{l.statut}</span>{l.soumisLe && <small className="discret"> {l.statut === 'A compléter' ? 'modifié après envoi du ' : ''}{new Date(l.soumisLe).toLocaleDateString('fr-FR')}</small>}</td>
                   <td className={`num ${l.couverts < l.attendus ? 'alerte' : ''}`}>{nb(l.couverts / 2)} / {nb(l.attendus / 2)} j</td>
                   <td className={`num ${l.conflits ? 'alerte' : ''}`}>{l.conflits || '—'}</td>
                   <td className={`num ${l.clotureesMaintenues ? 'alerte' : ''}`}>{l.clotureesMaintenues || '—'}</td>
                   <td className="num">{l.nonOuvresConfirmes || '—'}</td>
                   <td className="comm-cell">{l.dernierCommentaire ? (
-                    <Link href={`/admin/collaborateur?prenom=${encodeURIComponent(l.prenom)}&ym=${ym}&commentaires=1`} title={`${l.dernierCommentaire.auteurNom} : ${l.dernierCommentaire.texte}`}>
+                    <Link href={`/admin/collaborateur?prenom=${encodeURIComponent(l.prenom)}&ym=${ym}${q}&commentaires=1`} title={`${l.dernierCommentaire.auteurNom} : ${l.dernierCommentaire.texte}`}>
                       <span className="comm-nb">💬 {l.commentaires}</span> <span className="comm-extrait">{l.dernierCommentaire.auteurNom.split(' ')[0]} : {l.dernierCommentaire.texte}</span>
                     </Link>
                   ) : <span className="discret">—</span>}</td>

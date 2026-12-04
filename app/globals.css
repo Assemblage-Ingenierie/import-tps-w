@@ -884,3 +884,10 @@ button.nt-ajout-ligne:hover { background: rgba(17,24,39,.045); color: var(--roug
 
 /* Paramètres : compteur d'appels Airtable */
 .tableau-appels { margin-top: 8px; max-width: 560px; }
+
+/* Vue Admin d'un collaborateur : passage au suivant (filtres conservés) */
+.collab-suivant-ligne { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.collab-suivant { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--rouge); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; }
+.collab-suivant:hover { filter: brightness(1.1); }
+.collab-suivant.fin { background: rgba(17,24,39,.06); color: #6B7280; font-weight: 500; }
+.collab-rang { font-weight: 500; opacity: .8; font-size: 12px; }

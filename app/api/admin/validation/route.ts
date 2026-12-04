@@ -24,6 +24,7 @@ export async function GET(req: Request) {
     const lignes: LigneValidation[] = toutes.filter(f => f.exercice === ex && !(sortieDe(toutes, f.prenom) && sortieDe(toutes, f.prenom) < ym + '-01')).map(f => {
       const nom = toutes.find(x => x.prenom === f.prenom && x.nom)?.nom || f.nom;
       const email = toutes.find(x => x.prenom === f.prenom && x.email)?.email || null;
+      const pole = f.pole || toutes.find(x => x.prenom === f.prenom && x.pole)?.pole || '';
       const siennes = saisies.filter(s => s.prenom === f.prenom);
       const occ = new Map<string, Saisie>();
       for (const s of siennes) for (const c of s.creneau ? [s.creneau] : CRENEAUX) if (!occ.has(`${s.date}|${c}`)) occ.set(`${s.date}|${c}`, s);
@@ -42,7 +43,7 @@ export async function GET(req: Request) {
       const cs = comms.get(cleMois(f.prenom, ym)) || [];
       const dernier = cs[cs.length - 1];
       return {
-        cle: f.cle, prenom: f.prenom, nom, ficheId: f.id, email,
+        cle: f.cle, prenom: f.prenom, nom, ficheId: f.id, email, pole,
         statut: st?.statut || (ym < MOIS_OUVERTURE ? 'Validée' : 'A compléter'), soumisLe: st?.soumisLe || null,
         attendus, couverts, conflits,
         clotureesMaintenues: siennes.filter(s => s.confirmClot || (!!s.affaireId && !!affaires.get(s.affaireId)?.clos)).length,

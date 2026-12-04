@@ -90,6 +90,7 @@ export interface LigneValidation {
   nom: string;
   ficheId: string;
   email: string | null;
+  pole: string; // « Pôle » de la fiche Collaborateur (STR, ENV, DEV) ou vide
   statut: Statut;
   soumisLe: string | null;
   attendus: number;
