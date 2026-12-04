@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import type { LigneValidation, Statut } from '@/lib/types';
 import { aujourdhuiParis, moisDecale, frMois } from '@/lib/dates';
 import { filtrerLignes, qFiltres } from '@/components/CollabSuivant';
+import FiltreBulles from '@/components/FiltreBulles';
+import { teinte } from '@/lib/options-affaire';
 
 const nb = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 const CLASSE: Record<Statut, string> = { 'A compléter': 'brouillon', 'En attente de validation': 'attente', 'Validée': 'valide', 'Refusée': 'refuse' };
@@ -57,15 +59,10 @@ function Validation() {
         <button className="fleche" aria-label="Mois suivant" onClick={() => router.replace(`?ym=${moisDecale(ym, 1)}${q}`)}>›</button>
         <h2>{frMois(ym).replace(/^./, x => x.toUpperCase())}</h2>
         <span className="espace" />
-        <select value={pole} onChange={e => changer('pole', e.target.value)} aria-label="Filtrer par pôle">
-          <option value="">Tous les pôles</option>
-          {poles.map(p => <option key={p} value={p}>{p}</option>)}
-          {(lignes || []).some(l => !l.pole) && <option value="-">Sans pôle</option>}
-        </select>
-        <select value={filtre} onChange={e => changer('statut', e.target.value)} aria-label="Filtrer par statut">
-          <option value="">Tous les statuts</option>
-          {Object.keys(CLASSE).map(s => <option key={s}>{s}</option>)}
-        </select>
+        <FiltreBulles libelle="Filtrer par pôle" tous="Tous les pôles" valeur={pole} onChange={v => changer('pole', v)}
+          options={[...poles.map(p => ({ valeur: p, libelle: p, style: teinte('POLES', p) })), ...((lignes || []).some(l => !l.pole) ? [{ valeur: '-', libelle: 'Sans pôle' }] : [])]} />
+        <FiltreBulles libelle="Filtrer par statut" tous="Tous les statuts" valeur={filtre} onChange={v => changer('statut', v)}
+          options={(Object.keys(CLASSE) as Statut[]).map(s => ({ valeur: s, libelle: s, classe: `statut ${CLASSE[s]}` }))} />
         <button className="btn btn-pri" disabled={!sel.size || enCours} onClick={validerSelection}>Valider la sélection ({sel.size})</button>
       </div>
       {err && <div className="bandeau err">{err}</div>}

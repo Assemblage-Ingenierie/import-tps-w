@@ -891,3 +891,11 @@ button.nt-ajout-ligne:hover { background: rgba(17,24,39,.045); color: var(--roug
 .collab-suivant:hover { filter: brightness(1.1); }
 .collab-suivant.fin { background: rgba(17,24,39,.06); color: #6B7280; font-weight: 500; }
 .collab-rang { font-weight: 500; opacity: .8; font-size: 12px; }
+
+/* Filtres à bulles (Validation mensuelle) */
+.fb { min-width: 170px; }
+.fb-declencheur { min-height: 40px; padding: 6px 32px 6px 8px; }
+.fb-declencheur.filtre-actif { border-color: #A5B4FC; background: #F8F9FF; }
+.fb .ca-bulle { font-size: 13px; padding: 3px 11px; }
+.fb .ca-bulle.statut { border: none; font-weight: 500; }
+.fb-tous { background: var(--gris-leger); color: var(--noir70); }
